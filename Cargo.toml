@@ -45,6 +45,11 @@ egui-winit = { version = "0.38.1", default-features = false, features = [
   "wayland",
   "x11",
 ] }
+egui_material_icons = { version = "0.10.0", features = [
+  "compressed",
+  "filled",
+  "outline",
+] }
 fluent-bundle = "0.16.0"
 glam = { version = "0.34.3", features = ["serde"] }
 gltf = "1.4.1"

@@ -2,9 +2,11 @@
 
 use acnh_i18n::I18nKey;
 use egui::{Align, Label, Layout, RichText, TextEdit, Ui};
+use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::theme_adapter::muted_text_color;
+use crate::ui::icons::{icon_action_button, icon_small_button};
 
 enum PresetAction {
     Load(String),
@@ -25,7 +27,7 @@ pub(crate) fn draw_saved_outfits_section(ui: &mut Ui, state: &mut StudioState) {
                 .desired_width(input_w),
         );
         let submit = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if ui.button(save_lbl).clicked() || submit {
+        if icon_action_button(ui, icons::ICON_SAVE, &save_lbl, state).clicked() || submit {
             state.save_named_preset();
         }
     });
@@ -50,10 +52,10 @@ fn draw_preset_rows(ui: &mut Ui, state: &mut StudioState) {
     for name in names {
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.small_button(&del_lbl).clicked() {
+                if icon_small_button(ui, icons::ICON_DELETE, &del_lbl, state).clicked() {
                     action = Some(PresetAction::Delete(name.clone()));
                 }
-                if ui.small_button(&load_lbl).clicked() {
+                if icon_small_button(ui, icons::ICON_FOLDER_OPEN, &load_lbl, state).clicked() {
                     action = Some(PresetAction::Load(name.clone()));
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {

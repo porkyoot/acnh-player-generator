@@ -4,12 +4,14 @@ use acnh_i18n::I18nKey;
 use acnh_tokens::{
     EYE_COLORS, HAIR_COLORS, PANEL_RIGHT_WIDTH_PX, SKIN_TONES, SPACING_SM, SPACING_XS, TintPreset,
 };
-use egui::{Button, Panel, RichText, ScrollArea, Stroke, Ui, Vec2};
+use egui::{Button, Panel, ScrollArea, Stroke, Ui, Vec2};
+use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::ToggleFlag;
 use crate::theme_adapter::{border_subtle_color, swatch_color32, text_primary_color};
 use crate::ui::face_selectors::draw_face_selectors;
+use crate::ui::icons::draw_icon_hint;
 use crate::ui::presets_panel::draw_saved_outfits_section;
 use crate::ui::slots_panel::{draw_equipped_slots, draw_slot_tweak_section};
 use crate::ui::thumb_cache::ThumbnailCache;
@@ -43,7 +45,8 @@ pub(crate) fn draw_inspector_panel(
 }
 
 fn draw_tint_swatches(ui: &mut Ui, state: &mut StudioState) {
-    ui.label(RichText::new(state.tr(I18nKey::CharSkinTone).to_owned()).strong());
+    let skin_lbl = state.tr(I18nKey::CharSkinTone).to_owned();
+    draw_icon_hint(ui, icons::ICON_PALETTE, &skin_lbl, state);
     let skin_idx = state.outfit.face.skin_tone_idx;
     if let Some((idx, rgb)) = render_swatch_grid(ui, &SKIN_TONES, skin_idx) {
         let face = &mut state.outfit.face;
@@ -53,7 +56,8 @@ fn draw_tint_swatches(ui: &mut Ui, state: &mut StudioState) {
     }
 
     ui.add_space(SPACING_XS);
-    ui.label(RichText::new(state.tr(I18nKey::CharHairColor).to_owned()).strong());
+    let hair_lbl = state.tr(I18nKey::CharHairColor).to_owned();
+    draw_icon_hint(ui, icons::ICON_CONTENT_CUT, &hair_lbl, state);
     let hair_idx = state.outfit.face.hair_color_idx;
     if let Some((idx, rgb)) = render_swatch_grid(ui, &HAIR_COLORS, hair_idx) {
         let face = &mut state.outfit.face;
@@ -63,7 +67,8 @@ fn draw_tint_swatches(ui: &mut Ui, state: &mut StudioState) {
     }
 
     ui.add_space(SPACING_XS);
-    ui.label(RichText::new(state.tr(I18nKey::CharEyeColor).to_owned()).strong());
+    let eye_lbl = state.tr(I18nKey::CharEyeColor).to_owned();
+    draw_icon_hint(ui, icons::ICON_VISIBILITY, &eye_lbl, state);
     let eye_idx = state.outfit.face.eye_color_idx;
     if let Some((idx, rgb)) = render_swatch_grid(ui, &EYE_COLORS, eye_idx) {
         let face = &mut state.outfit.face;

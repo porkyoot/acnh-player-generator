@@ -4,10 +4,12 @@ use acnh_core::{CatalogQuery, Category, ItemGroup, VariantItem};
 use acnh_i18n::I18nKey;
 use acnh_tokens::{PANEL_LEFT_WIDTH_PX, SPACING_SM, SPACING_XS, grid_columns_for_width};
 use egui::{Grid, Panel, RichText, ScrollArea, TextEdit, Ui, Vec2};
+use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::category_i18n_key;
 use crate::theme_adapter::muted_text_color;
+use crate::ui::icons::{IconChip, category_icon, draw_icon_hint, icon_toggle_chip};
 use crate::ui::item_card::{CardRenderCtx, draw_single_card};
 use crate::ui::thumb_cache::ThumbnailCache;
 
@@ -26,11 +28,14 @@ pub(crate) fn draw_browser_panel(
             draw_subtype_chips(ui, state);
             ui.add_space(SPACING_XS);
             let hint = state.tr(I18nKey::SearchPlaceholder).to_owned();
-            ui.add(
-                TextEdit::singleline(&mut state.search_query)
-                    .hint_text(hint)
-                    .desired_width(f32::INFINITY),
-            );
+            ui.horizontal(|ui| {
+                draw_icon_hint(ui, icons::ICON_SEARCH, &hint, state);
+                ui.add(
+                    TextEdit::singleline(&mut state.search_query)
+                        .hint_text(hint)
+                        .desired_width(f32::INFINITY),
+                );
+            });
             ui.separator();
             draw_item_grid(ui, state, thumbs);
         });
@@ -41,9 +46,17 @@ fn draw_category_tabs(ui: &mut Ui, state: &mut StudioState) {
         ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
         for &cat in Category::ALL {
             let label = state.tr(category_i18n_key(cat)).to_owned();
-            if ui
-                .selectable_label(state.active_category == cat, label)
-                .clicked()
+            let active = state.active_category == cat;
+            if icon_toggle_chip(
+                ui,
+                IconChip {
+                    icon: category_icon(cat),
+                    active,
+                    tooltip: &label,
+                },
+                state,
+            )
+            .clicked()
             {
                 state.select_category(cat);
             }
@@ -69,9 +82,16 @@ fn draw_subtype_chips(ui: &mut Ui, state: &mut StudioState) {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
                 let all_lbl = state.tr(I18nKey::FilterAll).to_owned();
-                if ui
-                    .selectable_label(state.active_subtype.is_none(), all_lbl)
-                    .clicked()
+                if icon_toggle_chip(
+                    ui,
+                    IconChip {
+                        icon: icons::ICON_APPS,
+                        active: state.active_subtype.is_none(),
+                        tooltip: &all_lbl,
+                    },
+                    state,
+                )
+                .clicked()
                 {
                     state.active_subtype = None;
                 }

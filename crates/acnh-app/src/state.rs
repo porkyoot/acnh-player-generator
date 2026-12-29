@@ -33,6 +33,7 @@ pub(crate) struct StudioState {
     pub outfit_library: OutfitLibrary,
     pub preset_name_input: String,
     pub auto_persist: ToggleFlag,
+    pub hover_toast: Option<(egui_material_icons::MaterialIcon, String)>,
 }
 
 impl StudioState {
@@ -63,6 +64,7 @@ impl StudioState {
             outfit_library: OutfitLibrary::default(),
             preset_name_input: String::new(),
             auto_persist: ToggleFlag::Off,
+            hover_toast: None,
         };
         state.reload_catalog();
         state.outfit = seed_starter_outfit(&state.catalog);

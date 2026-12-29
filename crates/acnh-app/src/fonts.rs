@@ -36,11 +36,12 @@ const FALLBACK_MONO_CANDIDATES: &[&str] = &[
     "C:/Windows/Fonts/consola.ttf",
 ];
 
-/// Installs ACNH game typography if present, otherwise system `Boogaloo` with sans fallbacks.
+/// Installs studio typography and Material Design 3 Symbols Rounded icon fonts.
 pub(crate) fn install_studio_fonts(ctx: &Context, dump_dir: Option<&Path>) {
     if let Some(defs) = build_font_definitions(dump_dir, GAME_AND_BOOGALOO_CANDIDATES) {
         ctx.set_fonts(defs);
     }
+    egui_material_icons::initialize(ctx);
 }
 
 fn build_font_definitions(

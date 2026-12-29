@@ -2,6 +2,7 @@
 
 pub(crate) mod browser;
 pub(crate) mod face_selectors;
+pub(crate) mod icons;
 pub(crate) mod inspector;
 pub(crate) mod item_card;
 pub(crate) mod presets_panel;
@@ -16,6 +17,7 @@ use egui::Ui;
 
 use crate::state::StudioState;
 use crate::ui::browser::draw_browser_panel;
+use crate::ui::icons::draw_hover_toast;
 use crate::ui::inspector::draw_inspector_panel;
 use crate::ui::thumb_cache::ThumbnailCache;
 use crate::ui::top_and_modal::{draw_bottom_bar, draw_export_modal, draw_top_bar};
@@ -28,6 +30,7 @@ pub(crate) fn draw_studio_panels(
     thumbs: &mut ThumbnailCache,
     viewport_tex_id: egui::TextureId,
 ) -> [u32; 2] {
+    state.hover_toast = None;
     draw_top_bar(root_ui, state);
     draw_bottom_bar(root_ui, state);
     draw_browser_panel(root_ui, state, thumbs);
@@ -35,6 +38,7 @@ pub(crate) fn draw_studio_panels(
     let extent = sanitize_viewport_extent(draw_central_viewport(root_ui, state, viewport_tex_id));
     let modal_ctx = root_ui.ctx().clone();
     draw_export_modal(&modal_ctx, state);
+    draw_hover_toast(&modal_ctx, state);
     extent
 }
 

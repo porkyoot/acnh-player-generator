@@ -4,13 +4,17 @@ use acnh_i18n::{I18nKey, Locale};
 use acnh_tokens::{CORNER_RADIUS_MD, SPACING_MD, SPACING_SM};
 use egui::{
     Align, Button, Context, CornerRadius, Frame, Id, Layout, Modal, Panel, RichText, Stroke,
-    TextEdit, Ui,
+    TextEdit, Ui, Vec2,
 };
+use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::{ExportModalState, SceneStats};
 use crate::theme_adapter::{
     accent_fill, border_subtle_color, card_fill, muted_text_color, text_on_accent_color,
+};
+use crate::ui::icons::{
+    IconChip, attach_a11y_toast, draw_icon_hint, icon_action_button, icon_glyph, icon_toggle_chip,
 };
 
 /// Renders the top studio header bar (title, dump path reload, reset, EN/FR, Export `.glb`).
@@ -26,16 +30,16 @@ pub(crate) fn draw_top_bar(root_ui: &mut Ui, state: &mut StudioState) {
                         .size(15.5),
                 );
                 ui.separator();
-                ui.label(RichText::new(state.tr(I18nKey::TopDumpLabel)).color(muted_text_color()));
+                let dump_tip = state.tr(I18nKey::TopDumpLabel).to_owned();
+                draw_icon_hint(ui, icons::ICON_FOLDER_OPEN, &dump_tip, state);
                 let path_edit = TextEdit::singleline(&mut state.dump_input).desired_width(210.0);
                 ui.add(path_edit);
-                if ui.button(state.tr(I18nKey::TopReload).to_owned()).clicked() {
+                let reload_tip = state.tr(I18nKey::TopReload).to_owned();
+                if icon_action_button(ui, icons::ICON_REFRESH, &reload_tip, state).clicked() {
                     state.reload_catalog();
                 }
-                if ui
-                    .button(state.tr(I18nKey::TopResetOutfit).to_owned())
-                    .clicked()
-                {
+                let reset_tip = state.tr(I18nKey::TopResetOutfit).to_owned();
+                if icon_action_button(ui, icons::ICON_RESTART_ALT, &reset_tip, state).clicked() {
                     state.reset_outfit();
                 }
                 draw_top_bar_right_controls(ui, state);
@@ -46,29 +50,44 @@ pub(crate) fn draw_top_bar(root_ui: &mut Ui, state: &mut StudioState) {
 fn draw_top_bar_right_controls(ui: &mut Ui, state: &mut StudioState) {
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = SPACING_SM;
-        let export_txt = RichText::new(state.tr(I18nKey::TopExportGlb))
-            .strong()
-            .color(text_on_accent_color());
-        if ui
-            .add(Button::new(export_txt).fill(accent_fill()))
-            .clicked()
-        {
+        let export_tip = state.tr(I18nKey::TopExportGlb).to_owned();
+        let export_resp = ui.add(
+            Button::new(icon_glyph(icons::ICON_DOWNLOAD, true, 18.0).color(text_on_accent_color()))
+                .fill(accent_fill())
+                .corner_radius(CornerRadius::same(6))
+                .min_size(Vec2::new(34.0, 28.0)),
+        );
+        attach_a11y_toast(&export_resp, state, icons::ICON_DOWNLOAD, &export_tip);
+        if export_resp.clicked() {
             state.export_modal = ExportModalState::Open {
                 path_text: String::from("exports/player_outfit.glb"),
             };
         }
         ui.separator();
-        if ui
-            .selectable_label(state.locale == Locale::Fr, "FR")
-            .clicked()
+        let lang_tip = format!(
+            "{} ({})",
+            state.tr(I18nKey::TopLangToggle),
+            if state.locale == Locale::En {
+                "EN → FR"
+            } else {
+                "FR → EN"
+            }
+        );
+        if icon_toggle_chip(
+            ui,
+            IconChip {
+                icon: icons::ICON_TRANSLATE,
+                active: state.locale == Locale::Fr,
+                tooltip: &lang_tip,
+            },
+            state,
+        )
+        .clicked()
         {
-            state.locale = Locale::Fr;
-        }
-        if ui
-            .selectable_label(state.locale == Locale::En, "EN")
-            .clicked()
-        {
-            state.locale = Locale::En;
+            state.locale = match state.locale {
+                Locale::En => Locale::Fr,
+                Locale::Fr => Locale::En,
+            };
         }
     });
 }

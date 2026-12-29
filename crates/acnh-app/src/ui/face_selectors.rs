@@ -3,10 +3,12 @@
 use acnh_core::{CapHairMode, Category, CheekStyle, NoseStyle};
 use acnh_i18n::I18nKey;
 use egui::{Button, CornerRadius, Frame, Image, Sense, Slider, Stroke, Ui, Vec2};
+use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::ToggleFlag;
 use crate::theme_adapter::{accent_fill, border_subtle_color, card_fill};
+use crate::ui::icons::{IconChip, icon_toggle_chip};
 use crate::ui::thumb_cache::ThumbnailCache;
 
 #[derive(Clone, Copy)]
@@ -36,7 +38,17 @@ pub(crate) fn draw_face_selectors(
 
     let auto_cap = state.outfit.cap_hair_mode == CapHairMode::AutoCapHair;
     let auto_lbl = state.tr(I18nKey::CharAutoCapHair).to_owned();
-    if ui.selectable_label(auto_cap, auto_lbl).clicked() {
+    if icon_toggle_chip(
+        ui,
+        IconChip {
+            icon: icons::ICON_AUTO_FIX_HIGH,
+            active: auto_cap,
+            tooltip: &auto_lbl,
+        },
+        state,
+    )
+    .clicked()
+    {
         state.outfit.cap_hair_mode = state.outfit.cap_hair_mode.toggle();
         state.scene_dirty = ToggleFlag::On;
     }

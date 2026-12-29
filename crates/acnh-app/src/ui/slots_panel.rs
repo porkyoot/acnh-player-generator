@@ -3,10 +3,14 @@
 use acnh_core::{SlotVisibility, TransformTweak, WardrobeSlot};
 use acnh_i18n::I18nKey;
 use egui::{Align, CornerRadius, Image, Label, Layout, RichText, Slider, Ui, Vec2};
+use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::{ToggleFlag, category_i18n_key};
 use crate::theme_adapter::muted_text_color;
+use crate::ui::icons::{
+    IconChip, category_icon, icon_action_button, icon_small_button, icon_toggle_chip,
+};
 use crate::ui::thumb_cache::ThumbnailCache;
 
 /// Renders all 9 [`WardrobeSlot`] rows with thumbnail previews, visibility, and remove controls.
@@ -38,9 +42,17 @@ fn draw_single_slot_row(
         .and_then(|(id, _)| resolve_slot_thumb(state, thumbs, id));
 
     ui.horizontal(|ui| {
-        if ui
-            .selectable_label(state.selected_slot == slot, slot_name)
-            .clicked()
+        let active = state.selected_slot == slot;
+        if icon_toggle_chip(
+            ui,
+            IconChip {
+                icon: category_icon(slot.to_category()),
+                active,
+                tooltip: &slot_name,
+            },
+            state,
+        )
+        .clicked()
         {
             state.selected_slot = slot;
         }
@@ -88,12 +100,16 @@ fn draw_equipped_slot_controls(ui: &mut Ui, state: &mut StudioState, row: Equipp
     let rem_lbl = state.tr(I18nKey::SlotRemove).to_owned();
     let short = compact_variant_label(row.var_id, 18);
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-        if ui.small_button(rem_lbl).clicked() {
+        if icon_small_button(ui, icons::ICON_CLOSE, &rem_lbl, state).clicked() {
             state.outfit.unequip(row.slot);
             state.scene_dirty = ToggleFlag::On;
         }
         let vis_lbl = visibility_action_label(row.vis, &show_lbl, &hide_lbl);
-        if ui.small_button(vis_lbl).clicked() {
+        let vis_icon = match row.vis {
+            SlotVisibility::Visible => icons::ICON_VISIBILITY,
+            SlotVisibility::Hidden => icons::ICON_VISIBILITY_OFF,
+        };
+        if icon_small_button(ui, vis_icon, vis_lbl, state).clicked() {
             state.outfit.toggle_visibility(row.slot);
             state.scene_dirty = ToggleFlag::On;
         }
@@ -146,8 +162,10 @@ pub(crate) fn draw_slot_tweak_section(ui: &mut Ui, state: &mut StudioState) {
     changed |= ui
         .add(Slider::new(&mut entry.tweak.yaw_deg, -180.0..=180.0).text(ry))
         .changed();
-    if ui.button(rst).clicked() {
-        entry.tweak = TransformTweak::default();
+    if icon_action_button(ui, icons::ICON_RESTART_ALT, &rst, state).clicked()
+        && let Some(reset_entry) = state.outfit.slots.get_mut(&slot)
+    {
+        reset_entry.tweak = TransformTweak::default();
         changed = true;
     }
     if changed {
