@@ -1,0 +1,67 @@
+---
+version: "3"
+
+tasks:
+  fmt:
+    desc: Verify Rust and TOML formatting without modifying files
+    cmds:
+      - cargo fmt --all -- --check
+      - taplo fmt --check
+
+  fmt:fix:
+    desc: Format Rust and TOML files in place
+    cmds:
+      - cargo fmt --all
+      - taplo fmt
+
+  lint:
+    desc: Run Clippy with -D warnings and Garde-fou static analysis
+    cmds:
+      - cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - garde check --no-cache
+
+  audit:
+    desc: Audit dependencies, licenses, advisories, and sources with cargo-deny
+    cmds:
+      - cargo deny check
+
+  test:
+    desc: Run workspace test suite with cargo-nextest
+    cmds:
+      - cargo nextest run --workspace --all-targets --all-features
+
+  mutants:
+    desc: Run mutation testing on pure crates and enforce 100% GF052 score gate
+    cmds:
+      - >-
+        cargo mutants -j 8 --gitignore true --output mutants.out --no-shuffle
+        -p acnh-core -p acnh-tokens -p acnh-i18n -p acnh-collada -p acnh-export
+      - garde check --mutants mutants.out/outcomes.json
+
+  cov:
+    desc: Generate LCOV coverage report for workspace crates
+    cmds:
+      - cargo llvm-cov nextest --workspace --lcov --output-path lcov.info
+
+  check:staged:
+    desc: Run fast incremental Garde-fou check on staged Git changes
+    cmds:
+      - garde check --staged --format agent
+
+  check:
+    desc: Run full quality gate (fmt, lint, audit, test)
+    cmds:
+      - task: fmt
+      - task: lint
+      - task: audit
+      - task: test
+
+  render:ui:
+    desc: Render a headless PNG screenshot of the studio UI and 3D viewport
+    cmds:
+      - cargo run --release -p acnh-app --bin acnh-wardrobe -- render-ui --out exports/ui_preview.png {{.CLI_ARGS}}
+
+  run:
+    desc: Launch ACNH Wardrobe Explorer desktop studio
+    cmds:
+      - cargo run --release -p acnh-app --bin acnh-wardrobe -- {{.CLI_ARGS}}

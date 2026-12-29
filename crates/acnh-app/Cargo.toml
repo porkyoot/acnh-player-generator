@@ -1,0 +1,30 @@
+[package]
+name = "acnh-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "acnh-wardrobe"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+acnh-collada = { workspace = true }
+acnh-core = { workspace = true }
+acnh-export = { workspace = true }
+acnh-i18n = { workspace = true }
+acnh-io = { workspace = true }
+acnh-tokens = { workspace = true }
+bytemuck = { workspace = true }
+clap = { workspace = true }
+egui = { workspace = true }
+egui-wgpu = { workspace = true }
+egui-winit = { workspace = true }
+glam = { workspace = true }
+pollster = { workspace = true }
+thiserror = { workspace = true }
+wgpu = { workspace = true }
+winit = { workspace = true }

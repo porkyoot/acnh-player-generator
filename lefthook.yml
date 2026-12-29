@@ -1,0 +1,25 @@
+---
+pre-commit:
+  parallel: true
+  commands:
+    fmt:
+      run: cargo fmt --all -- --check
+    clippy:
+      run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+    garde:
+      run: garde check --staged --format agent
+
+commit-msg:
+  commands:
+    conventional:
+      run: garde commit-msg {1}
+
+pre-push:
+  parallel: true
+  commands:
+    deny:
+      run: cargo deny check
+    test:
+      run: cargo nextest run --workspace --all-targets --all-features
+    garde-full:
+      run: garde check --no-cache

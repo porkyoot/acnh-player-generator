@@ -1,0 +1,99 @@
+# Garde-fou configuration for ACNH Wardrobe Explorer
+schema_version = 1
+
+[project]
+name = "acnh-wardrobe"
+archetype = "software"
+languages = ["rust", "yaml", "toml", "markdown"]
+features = ["git-hooks", "task-runner", "tdd"]
+frameworks = ["cargo-workspace"]
+
+[limits]
+max_file_lines = 250
+max_function_lines = 50
+max_parameters = 4
+max_cyclomatic_complexity = 10
+max_cognitive_complexity = 10
+max_nesting_depth = 4
+max_imports_per_file = 15
+max_methods_per_type = 10
+min_clone_lines = 15
+min_clone_nodes = 40
+max_struct_bools = 2
+
+[integrity]
+require_lock = true
+
+[agents]
+sync_policy = "auto"
+remote_skills = true
+
+[[boundaries]]
+from = "crates/acnh-core/**"
+deny = [
+  "acnh_tokens",
+  "acnh_i18n",
+  "acnh_collada",
+  "acnh_export",
+  "acnh_io",
+  "acnh_app",
+]
+reason = "`acnh-core` is the pure `#![no_std]` wardrobe domain hub and must remain dependency-free."
+
+[[boundaries]]
+from = "crates/acnh-tokens/**"
+deny = [
+  "acnh_core",
+  "acnh_i18n",
+  "acnh_collada",
+  "acnh_export",
+  "acnh_io",
+  "acnh_app",
+]
+reason = "`acnh-tokens` is the pure `#![no_std]` Forme design-token leaf crate."
+
+[[boundaries]]
+from = "crates/acnh-i18n/**"
+deny = [
+  "acnh_core",
+  "acnh_tokens",
+  "acnh_collada",
+  "acnh_export",
+  "acnh_io",
+  "acnh_app",
+]
+reason = "`acnh-i18n` is the pure Texte translation leaf crate."
+
+[[boundaries]]
+from = "crates/acnh-collada/**"
+deny = ["acnh_tokens", "acnh_i18n", "acnh_export", "acnh_io", "acnh_app"]
+reason = "`acnh-collada` is a pure I/O-free parser/merger depending only on `acnh-core`."
+
+[[boundaries]]
+from = "crates/acnh-export/**"
+deny = ["acnh_tokens", "acnh_i18n", "acnh_io", "acnh_app"]
+reason = "`acnh-export` is a pure I/O-free rigged `.glb` encoder depending only on `acnh-core` and `acnh-collada`."
+
+[[boundaries]]
+from = "crates/acnh-io/**"
+deny = ["acnh_tokens", "acnh_i18n", "acnh_app"]
+reason = "`acnh-io` handles disk/PNG I/O and must never depend on Forme, Texte, or UI layers."
+
+[domains]
+forme_adapter_globs = ["crates/acnh-app/src/theme_adapter.rs"]
+
+[scanners]
+secrets = "auto"
+vulns = "auto"
+
+[paths]
+ignore_paths = [".agents/**", "locales/*.ftl"]
+entrypoints = [
+  "crates/acnh-app/src/main.rs",
+  "crates/*/src/lib.rs",
+  "crates/*/tests/*.rs",
+]
+
+[cache]
+enabled = true
+directory = ".garde-fou-cache"

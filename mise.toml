@@ -1,0 +1,12 @@
+[tools]
+"github:aptitek/garde-fou" = "0.8.0"
+rust = { version = "1.101.0", components = "clippy,rustfmt" }
+task = "3.55.0"
+lefthook = "2.3.3"
+taplo = "0.10.0"
+gitleaks = "8.30.1"
+osv-scanner = "2.7.1"
+cargo-nextest = "0.9.152"
+"github:sourcefrog/cargo-mutants" = "27.1.0"
+cargo-deny = "0.22.3"
+"cargo:cargo-llvm-cov" = "0.8.7"
