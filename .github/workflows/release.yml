@@ -63,6 +63,7 @@ jobs:
           key: release-${{ matrix.target }}
 
       - name: Build release binary
+        shell: bash
         env:
           TARGET: ${{ matrix.target }}
         run: cargo build --release --locked --target "$TARGET" -p acnh-app --bin "$BIN_NAME"
