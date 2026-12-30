@@ -14,7 +14,7 @@ use crate::gpu::readback::{
 };
 use crate::gpu::resources::{MaterialTexInput, create_material_bind_group, create_uniform_pair};
 use crate::gpu::types::{AppError, SceneUniforms};
-use crate::theme_adapter::thumb_wgpu_clear;
+use crate::theme_adapter::{ThemeMode, thumb_wgpu_clear};
 
 const THUMB_RENDER_PX: u32 = 128;
 
@@ -24,6 +24,7 @@ pub(crate) struct ThumbItemArgs<'a> {
     pub queue: &'a wgpu::Queue,
     pub loaded: &'a LoadedCharacter,
     pub yaw_rad: f32,
+    pub theme_mode: ThemeMode,
 }
 
 /// Reusable `128x128` offscreen `wgpu` pipeline for rendering 3D item preview thumbnails.
@@ -109,7 +110,7 @@ impl ThumbGpuRenderer {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("thumb_3d_render"),
             });
-        self.record_pass(&mut encoder, &draws);
+        self.record_pass(&mut encoder, &draws, args.theme_mode);
         copy_texture_to_staging(&mut encoder, &self.color_tex, &self.staging, self.padding);
         args.queue.submit([encoder.finish()]);
         readback_rgba(args.device, &self.staging, self.padding)
@@ -132,7 +133,12 @@ impl ThumbGpuRenderer {
         }
     }
 
-    fn record_pass(&self, encoder: &mut wgpu::CommandEncoder, draws: &[GpuMeshDraw]) {
+    fn record_pass(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        draws: &[GpuMeshDraw],
+        theme_mode: ThemeMode,
+    ) {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("thumb_3d_pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -140,7 +146,7 @@ impl ThumbGpuRenderer {
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(thumb_wgpu_clear()),
+                    load: wgpu::LoadOp::Clear(thumb_wgpu_clear(theme_mode)),
                     store: wgpu::StoreOp::Store,
                 },
             })],

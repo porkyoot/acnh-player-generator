@@ -212,6 +212,7 @@ fn record_headless_passes(
             height: bundle.vp_extent[1],
             camera: state.camera,
             show_grid: state.grid.is_on(),
+            theme_mode: state.theme_mode,
         },
     );
 
@@ -235,6 +236,7 @@ fn record_headless_passes(
             target_tex: bundle.target_tex,
             paint_jobs: &paint_jobs,
             screen_desc: &screen_desc,
+            theme_mode: state.theme_mode,
         },
     );
     cmds

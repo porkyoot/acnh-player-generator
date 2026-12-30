@@ -15,7 +15,7 @@ use crate::gpu::resources::{
     create_uniform_pair,
 };
 use crate::gpu::types::SceneUniforms;
-use crate::theme_adapter::viewport_wgpu_clear;
+use crate::theme_adapter::{ThemeMode, viewport_wgpu_clear};
 
 /// Borrowed `wgpu` and `egui_wgpu` handles required to render a viewport frame.
 pub(crate) struct GpuFrameContext<'a> {
@@ -31,6 +31,7 @@ pub(crate) struct ViewportRenderArgs {
     pub height: u32,
     pub camera: OrbitCamera,
     pub show_grid: bool,
+    pub theme_mode: ThemeMode,
 }
 
 /// Manages `wgpu` pipelines, character mesh/texture buffers, and the offscreen `egui` texture.
@@ -139,7 +140,7 @@ impl ViewportGpu {
             );
         }
         self.write_scene_uniforms(gpu.queue, [w, h], args.camera);
-        self.record_3d_pass(encoder, args.show_grid);
+        self.record_3d_pass(encoder, args.show_grid, args.theme_mode);
     }
 
     fn write_scene_uniforms(&self, queue: &wgpu::Queue, size_px: [u32; 2], camera: OrbitCamera) {
@@ -162,7 +163,12 @@ impl ViewportGpu {
         }
     }
 
-    fn record_3d_pass(&self, encoder: &mut wgpu::CommandEncoder, show_grid: bool) {
+    fn record_3d_pass(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        show_grid: bool,
+        theme_mode: ThemeMode,
+    ) {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("wardrobe_3d_pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -170,7 +176,7 @@ impl ViewportGpu {
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(viewport_wgpu_clear()),
+                    load: wgpu::LoadOp::Clear(viewport_wgpu_clear(theme_mode)),
                     store: wgpu::StoreOp::Store,
                 },
             })],

@@ -85,6 +85,10 @@ pub const DARK_TEXT_PRIMARY: RgbaToken = RgbaToken::rgb(240, 234, 220);
 pub const DARK_TEXT_MUTED: RgbaToken = RgbaToken::rgb(176, 168, 152);
 /// Gentle twilight divider border for dark mode.
 pub const DARK_BORDER_SUBTLE: RgbaToken = RgbaToken::rgb(68, 76, 84);
+/// 3D viewport background clear color for dark mode (cozy twilight slate).
+pub const DARK_VIEWPORT_CLEAR: RgbaToken = RgbaToken::rgb(34, 41, 48);
+/// 3D browser thumbnail card backdrop clear color for dark mode.
+pub const DARK_THUMB_BG_CLEAR: RgbaToken = RgbaToken::rgb(38, 46, 54);
 
 #[cfg(test)]
 mod tests {

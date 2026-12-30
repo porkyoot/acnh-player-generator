@@ -8,7 +8,7 @@ use egui_wgpu::{Renderer, ScreenDescriptor};
 
 use crate::gpu::pipelines::OFFSCREEN_COLOR_FORMAT;
 use crate::gpu::types::AppError;
-use crate::theme_adapter::viewport_wgpu_clear;
+use crate::theme_adapter::{ThemeMode, viewport_wgpu_clear};
 
 /// Bundled target inputs for recording the offscreen `egui` UI render pass.
 pub(crate) struct EguiPaintTarget<'a> {
@@ -16,6 +16,7 @@ pub(crate) struct EguiPaintTarget<'a> {
     pub target_tex: &'a wgpu::Texture,
     pub paint_jobs: &'a [egui::ClippedPrimitive],
     pub screen_desc: &'a ScreenDescriptor,
+    pub theme_mode: ThemeMode,
 }
 
 pub(crate) fn paint_egui_target(encoder: &mut wgpu::CommandEncoder, target: &EguiPaintTarget<'_>) {
@@ -30,7 +31,7 @@ pub(crate) fn paint_egui_target(encoder: &mut wgpu::CommandEncoder, target: &Egu
                 depth_slice: None,
                 resolve_target: None,
                 ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Clear(viewport_wgpu_clear()),
+                    load: wgpu::LoadOp::Clear(viewport_wgpu_clear(target.theme_mode)),
                     store: wgpu::StoreOp::Store,
                 },
             })],

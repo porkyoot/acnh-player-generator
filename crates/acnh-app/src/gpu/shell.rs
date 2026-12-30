@@ -169,12 +169,7 @@ fn encode_viewport_and_egui(
     shell.viewport_gpu.render_frame(
         &mut gpu_ctx,
         encoder,
-        ViewportRenderArgs {
-            width: bundle.vp_extent[0],
-            height: bundle.vp_extent[1],
-            camera: state.camera,
-            show_grid: state.grid.is_on(),
-        },
+        viewport_render_args(state, bundle.vp_extent),
     );
     apply_egui_texture_deltas(&mut renderer, &shell.render_state, &mut bundle.tex_delta);
     let cmds = renderer.update_buffers(
@@ -191,9 +186,20 @@ fn encode_viewport_and_egui(
             target_tex: &bundle.surface_tex.texture,
             paint_jobs: &paint_jobs,
             screen_desc: &screen_desc,
+            theme_mode: state.theme_mode,
         },
     );
     cmds
+}
+
+fn viewport_render_args(state: &StudioState, extent: [u32; 2]) -> ViewportRenderArgs {
+    ViewportRenderArgs {
+        width: extent[0],
+        height: extent[1],
+        camera: state.camera,
+        show_grid: state.grid.is_on(),
+        theme_mode: state.theme_mode,
+    }
 }
 
 fn apply_egui_texture_deltas(

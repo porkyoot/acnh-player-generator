@@ -6,8 +6,8 @@ use acnh_tokens::{
     ACCENT_LEAF, ACCENT_SKY, BG_CANVAS, BG_CARD, BG_CARD_ACTIVE, BG_PANEL, BORDER_SUBTLE,
     CORNER_RADIUS_MD, CORNER_RADIUS_SM, DARK_ACCENT_LEAF, DARK_ACCENT_SKY, DARK_BG_CANVAS,
     DARK_BG_CARD, DARK_BG_CARD_ACTIVE, DARK_BG_PANEL, DARK_BORDER_SUBTLE, DARK_TEXT_MUTED,
-    DARK_TEXT_ON_ACCENT, DARK_TEXT_PRIMARY, RgbaToken, TEXT_MUTED, TEXT_ON_ACCENT, TEXT_PRIMARY,
-    THUMB_BG_CLEAR, VIEWPORT_CLEAR,
+    DARK_TEXT_ON_ACCENT, DARK_TEXT_PRIMARY, DARK_THUMB_BG_CLEAR, DARK_VIEWPORT_CLEAR, RgbaToken,
+    TEXT_MUTED, TEXT_ON_ACCENT, TEXT_PRIMARY, THUMB_BG_CLEAR, VIEWPORT_CLEAR,
 };
 use egui::{
     Color32, Context, CornerRadius, FontFamily, FontId, Stroke, Style, TextStyle, Theme, Visuals,
@@ -105,16 +105,24 @@ pub(crate) const fn rgb_u8_color32(rgb: [u8; 3]) -> Color32 {
     Color32::from_rgb(rgb[0], rgb[1], rgb[2])
 }
 
-/// Returns the 3D viewport background clear color for `wgpu`.
+/// Returns the 3D viewport background clear color for `wgpu` matching `mode`.
 #[must_use]
-pub fn viewport_wgpu_clear() -> wgpu::Color {
-    token_to_wgpu_color(VIEWPORT_CLEAR)
+pub(crate) fn viewport_wgpu_clear(mode: ThemeMode) -> wgpu::Color {
+    let tok = match mode {
+        ThemeMode::Light => VIEWPORT_CLEAR,
+        ThemeMode::Dark => DARK_VIEWPORT_CLEAR,
+    };
+    token_to_wgpu_color(tok)
 }
 
-/// Returns the 3D thumbnail offscreen clear color for `wgpu`.
+/// Returns the 3D thumbnail offscreen clear color for `wgpu` matching `mode`.
 #[must_use]
-pub(crate) fn thumb_wgpu_clear() -> wgpu::Color {
-    token_to_wgpu_color(THUMB_BG_CLEAR)
+pub(crate) fn thumb_wgpu_clear(mode: ThemeMode) -> wgpu::Color {
+    let tok = match mode {
+        ThemeMode::Light => THUMB_BG_CLEAR,
+        ThemeMode::Dark => DARK_THUMB_BG_CLEAR,
+    };
+    token_to_wgpu_color(tok)
 }
 
 fn token_to_wgpu_color(tok: RgbaToken) -> wgpu::Color {
@@ -212,7 +220,9 @@ mod tests {
         assert_eq!(swatch.r(), 255);
         assert_eq!(swatch.g(), 0);
         assert!(swatch.b() >= 127);
-        assert!((viewport_wgpu_clear().a - 1.0).abs() < 1e-6);
+        assert!((viewport_wgpu_clear(ThemeMode::Light).a - 1.0).abs() < 1e-6);
+        assert!(viewport_wgpu_clear(ThemeMode::Dark).r < viewport_wgpu_clear(ThemeMode::Light).r);
+        assert!(thumb_wgpu_clear(ThemeMode::Dark).r < thumb_wgpu_clear(ThemeMode::Light).r);
         assert_eq!(ThemeMode::Light.toggle(), ThemeMode::Dark);
         assert_eq!(ThemeMode::Dark.toggle(), ThemeMode::Light);
         assert_ne!(

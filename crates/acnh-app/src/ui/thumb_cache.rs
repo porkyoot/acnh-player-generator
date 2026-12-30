@@ -13,6 +13,7 @@ use egui::{ColorImage, Context, TextureHandle, TextureOptions};
 
 use crate::gpu::thumb_renderer::{ThumbGpuRenderer, ThumbItemArgs};
 use crate::state::StudioState;
+use crate::theme_adapter::ThemeMode;
 use crate::ui::swatch_cache::SwatchCache;
 
 /// GPU and `egui` handles passed to [`ThumbnailCache::drain_pending`].
@@ -37,6 +38,7 @@ pub(crate) struct ThumbnailCache {
     pending: VecDeque<(String, ThumbJob)>,
     queued: BTreeSet<String>,
     swatches: SwatchCache,
+    last_theme: ThemeMode,
 }
 
 impl ThumbnailCache {
@@ -112,6 +114,13 @@ impl ThumbnailCache {
         state: &StudioState,
         budget: usize,
     ) {
+        if self.last_theme != state.theme_mode {
+            self.textures.clear();
+            self.failed.clear();
+            self.pending.clear();
+            self.queued.clear();
+            self.last_theme = state.theme_mode;
+        }
         self.swatches
             .drain_pending(&state.dump_root, budget.saturating_mul(8));
         for _ in 0..budget {
@@ -138,7 +147,8 @@ fn resolve_or_render_job(
     env: &ThumbRenderEnv<'_>,
     state: &StudioState,
 ) -> Option<RgbaSurface> {
-    if let Some(cached) = read_cached_thumb(cache_key) {
+    let themed_key = themed_thumb_cache_key(cache_key, state.theme_mode);
+    if let Some(cached) = read_cached_thumb(&themed_key) {
         return Some(cached);
     }
     let rendered = match job {
@@ -154,6 +164,7 @@ fn resolve_or_render_job(
                             queue: env.queue,
                             loaded: &loaded,
                             yaw_rad: 0.35,
+                            theme_mode: state.theme_mode,
                         })
                         .ok()
                 })
@@ -165,10 +176,17 @@ fn resolve_or_render_job(
             state.outfit.face.skin_rgb,
         )),
     }?;
-    if write_cached_thumb(cache_key, &rendered).is_err() {
+    if write_cached_thumb(&themed_key, &rendered).is_err() {
         return Some(rendered);
     }
     Some(rendered)
+}
+
+fn themed_thumb_cache_key(base_key: &str, mode: ThemeMode) -> String {
+    match mode {
+        ThemeMode::Light => base_key.to_owned(),
+        ThemeMode::Dark => format!("{base_key}_dark"),
+    }
 }
 
 fn render_variant_thumb(
@@ -189,6 +207,7 @@ fn render_variant_thumb(
                 queue: env.queue,
                 loaded: &loaded,
                 yaw_rad: preview_yaw_for_variant(variant),
+                theme_mode: state.theme_mode,
             })
             .ok(),
         Ok(None) | Err(_) => load_variant_thumbnail(&state.dump_root, variant, THUMB_SIZE_PX).ok(),
