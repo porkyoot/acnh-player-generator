@@ -31,6 +31,8 @@ pub fn cache_key_for_variant(variant: &VariantItem, hair_color_idx: usize) -> St
         format!("{clean}_h{hair_color_idx}")
     } else if matches!(variant.kind, acnh_core::AssetKind::SocksTexture) {
         format!("{clean}_s3d")
+    } else if matches!(variant.kind, acnh_core::AssetKind::EyeTexture) {
+        format!("{clean}_e2")
     } else {
         clean
     }
@@ -152,8 +154,16 @@ mod tests {
             dae_file: Some(String::from("PlayerHair00.dae")),
             kind: AssetKind::StandaloneMesh,
         };
+        let eye = VariantItem {
+            id: String::from("PlayerEye20"),
+            variant_key: String::from("20"),
+            rel_dir: String::from("Player/Eye/PlayerEye20.Nin_NX_NVN"),
+            dae_file: None,
+            kind: AssetKind::EyeTexture,
+        };
         assert_eq!(cache_key_for_variant(&hat, 3), "CapHatAcorn0");
         assert_eq!(cache_key_for_variant(&hair, 3), "PlayerHair00_h3");
+        assert_eq!(cache_key_for_variant(&eye, 3), "PlayerEye20_e2");
 
         let test_key = "__acnh_unit_test_thumb_roundtrip";
         let surf = RgbaSurface::solid_4x4([120, 180, 90, 255]);

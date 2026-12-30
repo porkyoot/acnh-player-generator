@@ -102,7 +102,7 @@ fn load_expression(
         {
             mirror_left_half_unconditionally(mix_img);
         }
-        apply_eye_iris_color(&mut img, face.eye_rgb);
+        apply_eye_iris_color(&mut img, mix.as_ref(), face.eye_rgb);
     }
     blend_expression_with_mix_mask(&mut img, mix.as_ref(), face.skin_rgb);
     pack_loaded_material(

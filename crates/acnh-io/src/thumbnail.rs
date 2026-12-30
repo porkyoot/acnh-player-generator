@@ -11,11 +11,14 @@ use crate::pixel_ops::{
     apply_opacity_mask, composite_over_skin, mirror_left_half_if_right_blank,
     mirror_left_half_unconditionally, synthesize_cheek_blush, tint_multiply,
 };
-use crate::skin_and_normals::{blend_expression_with_mix_mask, force_opaque_alpha};
+use crate::skin_and_normals::{
+    apply_eye_iris_color, blend_expression_with_mix_mask, force_opaque_alpha,
+};
 use crate::types::{IoError, RgbaSurface};
 
 const PREVIEW_SKIN_RGB: [f32; 3] = [0.98, 0.84, 0.73];
 const PREVIEW_HAIR_RGB: [f32; 3] = [0.53, 0.33, 0.21];
+const PREVIEW_EYE_RGB: [f32; 3] = [0.16, 0.15, 0.14];
 
 /// Loads a square downscaled RGBA8 thumbnail preview for `variant` in the asset browser.
 ///
@@ -75,10 +78,12 @@ fn normalize_thumbnail_pixels(dir: &Path, png_path: &Path, kind: &AssetKind, img
             {
                 mirror_left_half_unconditionally(m);
             }
+            apply_eye_iris_color(img, mix.as_ref(), PREVIEW_EYE_RGB);
             blend_expression_with_mix_mask(img, mix.as_ref(), PREVIEW_SKIN_RGB);
         }
         AssetKind::MouthTexture => {
             let mix = open_rgba_opt(&dir.join("mMouth_Mix.0.png"));
+            apply_eye_iris_color(img, mix.as_ref(), PREVIEW_EYE_RGB);
             blend_expression_with_mix_mask(img, mix.as_ref(), PREVIEW_SKIN_RGB);
         }
         AssetKind::SocksTexture => {
