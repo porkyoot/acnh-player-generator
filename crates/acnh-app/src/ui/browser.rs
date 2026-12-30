@@ -8,7 +8,7 @@ use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::category_i18n_key;
-use crate::theme_adapter::muted_text_color;
+use crate::theme_adapter::palette_for;
 use crate::ui::icons::{IconChip, category_icon, draw_icon_hint, icon_toggle_chip};
 use crate::ui::item_card::{CardRenderCtx, draw_single_card};
 use crate::ui::thumb_cache::ThumbnailCache;
@@ -118,7 +118,8 @@ fn draw_item_grid(ui: &mut Ui, state: &mut StudioState, thumbs: &mut ThumbnailCa
         .collect();
 
     if groups.is_empty() {
-        ui.label(RichText::new(state.tr(I18nKey::BrowserEmpty)).color(muted_text_color()));
+        let pal = palette_for(state.theme_mode);
+        ui.label(RichText::new(state.tr(I18nKey::BrowserEmpty)).color(pal.text_muted));
         return;
     }
 

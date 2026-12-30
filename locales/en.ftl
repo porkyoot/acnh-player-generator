@@ -4,6 +4,8 @@ top-reload = Reload
 top-reset-outfit = Reset Outfit
 top-export-glb = Export Rigged .glb
 top-lang-toggle = FR
+top-theme-dark = Dark mode
+top-theme-light = Light mode
 
 cat-body = Face & Body
 cat-hair = Hair

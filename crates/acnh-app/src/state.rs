@@ -9,6 +9,7 @@ use acnh_io::{export_outfit_glb, scan_dump};
 
 use crate::camera::OrbitCamera;
 use crate::state_types::{ExportModalState, SceneStats, ToggleFlag, ensure_glb_path};
+use crate::theme_adapter::ThemeMode;
 
 /// Complete studio state shared across top bar, browser, 3D viewport, and inspector.
 pub(crate) struct StudioState {
@@ -21,6 +22,7 @@ pub(crate) struct StudioState {
     pub search_query: String,
     pub selected_slot: WardrobeSlot,
     pub locale: Locale,
+    pub theme_mode: ThemeMode,
     pub translator: Translator,
     pub camera: OrbitCamera,
     pub grid: ToggleFlag,
@@ -52,6 +54,7 @@ impl StudioState {
             search_query: String::new(),
             selected_slot: WardrobeSlot::Cap,
             locale: Locale::En,
+            theme_mode: ThemeMode::Light,
             translator,
             camera: OrbitCamera::default(),
             grid: ToggleFlag::On,

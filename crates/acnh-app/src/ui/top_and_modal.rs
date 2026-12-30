@@ -10,9 +10,7 @@ use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::{ExportModalState, SceneStats};
-use crate::theme_adapter::{
-    accent_fill, border_subtle_color, card_fill, muted_text_color, text_on_accent_color,
-};
+use crate::theme_adapter::{ThemeMode, palette_for};
 use crate::ui::icons::{
     IconChip, attach_a11y_toast, draw_icon_hint, icon_action_button, icon_glyph, icon_toggle_chip,
 };
@@ -48,12 +46,13 @@ pub(crate) fn draw_top_bar(root_ui: &mut Ui, state: &mut StudioState) {
 }
 
 fn draw_top_bar_right_controls(ui: &mut Ui, state: &mut StudioState) {
+    let pal = palette_for(state.theme_mode);
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = SPACING_SM;
         let export_tip = state.tr(I18nKey::TopExportGlb).to_owned();
         let export_resp = ui.add(
-            Button::new(icon_glyph(icons::ICON_DOWNLOAD, true, 18.0).color(text_on_accent_color()))
-                .fill(accent_fill())
+            Button::new(icon_glyph(icons::ICON_DOWNLOAD, true, 18.0).color(pal.on_accent))
+                .fill(pal.accent)
                 .corner_radius(CornerRadius::same(6))
                 .min_size(Vec2::new(34.0, 28.0)),
         );
@@ -64,32 +63,44 @@ fn draw_top_bar_right_controls(ui: &mut Ui, state: &mut StudioState) {
             };
         }
         ui.separator();
-        let lang_tip = format!(
-            "{} ({})",
-            state.tr(I18nKey::TopLangToggle),
-            if state.locale == Locale::En {
-                "EN → FR"
-            } else {
-                "FR → EN"
-            }
-        );
-        if icon_toggle_chip(
-            ui,
-            IconChip {
-                icon: icons::ICON_TRANSLATE,
-                active: state.locale == Locale::Fr,
-                tooltip: &lang_tip,
-            },
-            state,
-        )
-        .clicked()
-        {
-            state.locale = match state.locale {
-                Locale::En => Locale::Fr,
-                Locale::Fr => Locale::En,
-            };
-        }
+        draw_theme_and_lang_buttons(ui, state);
     });
+}
+
+fn draw_theme_and_lang_buttons(ui: &mut Ui, state: &mut StudioState) {
+    let is_dark = state.theme_mode == ThemeMode::Dark;
+    let (icon, tip_key) = if is_dark {
+        (icons::ICON_LIGHT_MODE, I18nKey::TopThemeLight)
+    } else {
+        (icons::ICON_DARK_MODE, I18nKey::TopThemeDark)
+    };
+    let theme_tip = state.tr(tip_key).to_owned();
+    let theme_chip = IconChip {
+        icon,
+        active: is_dark,
+        tooltip: &theme_tip,
+    };
+    if icon_toggle_chip(ui, theme_chip, state).clicked() {
+        state.theme_mode = state.theme_mode.toggle();
+        ui.ctx().set_theme(state.theme_mode.egui_theme());
+    }
+    let arrow = if state.locale == Locale::En {
+        "EN → FR"
+    } else {
+        "FR → EN"
+    };
+    let lang_tip = format!("{} ({arrow})", state.tr(I18nKey::TopLangToggle));
+    let lang_chip = IconChip {
+        icon: icons::ICON_TRANSLATE,
+        active: state.locale == Locale::Fr,
+        tooltip: &lang_tip,
+    };
+    if icon_toggle_chip(ui, lang_chip, state).clicked() {
+        state.locale = match state.locale {
+            Locale::En => Locale::Fr,
+            Locale::Fr => Locale::En,
+        };
+    }
 }
 
 /// Renders the bottom status bar displaying catalog size, mesh/joint counters, and messages.
@@ -101,7 +112,8 @@ pub(crate) fn draw_bottom_bar(root_ui: &mut Ui, state: &StudioState) {
                 ui.label(&state.status_msg);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let summary = format_scene_metrics(state.stats, state.outfit.slots.len());
-                    ui.label(RichText::new(summary).color(muted_text_color()).size(12.0));
+                    let pal = palette_for(state.theme_mode);
+                    ui.label(RichText::new(summary).color(pal.text_muted).size(12.0));
                 });
             });
         });
@@ -119,8 +131,9 @@ pub(crate) fn draw_export_modal(ctx: &Context, state: &mut StudioState) {
     let cancel_lbl = state.tr(I18nKey::ExportCancel).to_owned();
 
     let mut action = ModalAction::KeepOpen;
+    let pal = palette_for(state.theme_mode);
     let modal_resp = Modal::new(Id::NULL.with("export_glb_modal"))
-        .frame(export_modal_frame())
+        .frame(export_modal_frame(state.theme_mode))
         .show(ctx, |ui| {
             ui.set_width(380.0);
             ui.spacing_mut().item_spacing.y = SPACING_MD;
@@ -128,13 +141,8 @@ pub(crate) fn draw_export_modal(ctx: &Context, state: &mut StudioState) {
             ui.label(path_lbl);
             ui.add(TextEdit::singleline(&mut path_text).desired_width(f32::INFINITY));
             ui.horizontal(|ui| {
-                let confirm_txt = RichText::new(confirm_lbl)
-                    .strong()
-                    .color(text_on_accent_color());
-                if ui
-                    .add(Button::new(confirm_txt).fill(accent_fill()))
-                    .clicked()
-                {
+                let confirm_txt = RichText::new(confirm_lbl).strong().color(pal.on_accent);
+                if ui.add(Button::new(confirm_txt).fill(pal.accent)).clicked() {
                     action = ModalAction::Confirm;
                 }
                 if ui.button(cancel_lbl).clicked() {
@@ -155,10 +163,11 @@ enum ModalAction {
     Cancel,
 }
 
-fn export_modal_frame() -> Frame {
+fn export_modal_frame(mode: ThemeMode) -> Frame {
+    let pal = palette_for(mode);
     Frame::NONE
-        .fill(card_fill(false))
-        .stroke(Stroke::new(1.5, border_subtle_color()))
+        .fill(pal.card)
+        .stroke(Stroke::new(1.5, pal.border))
         .corner_radius(CornerRadius::same(CORNER_RADIUS_MD))
         .inner_margin(18.0)
 }

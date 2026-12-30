@@ -4,6 +4,8 @@ top-reload = Recharger
 top-reset-outfit = Réinitialiser la tenue
 top-export-glb = Exporter .glb riggé
 top-lang-toggle = EN
+top-theme-dark = Mode sombre
+top-theme-light = Mode clair
 
 cat-body = Visage & Corps
 cat-hair = Coiffures

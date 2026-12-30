@@ -5,10 +5,7 @@ use acnh_tokens::{CARD_WIDTH_PX, CORNER_RADIUS_MD, SPACING_SM, THUMB_SIZE_PX};
 use egui::{Button, CornerRadius, Frame, RichText, Stroke, Ui, Vec2};
 
 use crate::state::StudioState;
-use crate::theme_adapter::{
-    border_subtle_color, card_fill, muted_text_color, rgb_u8_color32, text_on_accent_color,
-    text_primary_color,
-};
+use crate::theme_adapter::{ThemeMode, palette_for, rgb_u8_color32};
 use crate::ui::thumb_cache::ThumbnailCache;
 
 /// Shared mutable accumulator passed into each card cell during browser grid rendering.
@@ -30,9 +27,14 @@ pub(crate) fn draw_single_card(
         .iter()
         .any(|v| state.is_variant_active(group.category, &v.id));
 
+    let pal = palette_for(state.theme_mode);
     Frame::NONE
-        .fill(card_fill(is_equipped))
-        .stroke(Stroke::new(1.0, border_subtle_color()))
+        .fill(if is_equipped {
+            pal.card_active
+        } else {
+            pal.card
+        })
+        .stroke(Stroke::new(1.0, pal.border))
         .corner_radius(CornerRadius::same(CORNER_RADIUS_MD))
         .inner_margin(SPACING_SM)
         .show(ui, |ui| {
@@ -43,7 +45,7 @@ pub(crate) fn draw_single_card(
                 }
                 ui.label(RichText::new(truncate_card_title(&group.title, 15)).strong());
                 let subtitle = format_card_subtitle(&group.subtype, preview_var);
-                ui.label(RichText::new(subtitle).size(12.0).color(muted_text_color()));
+                ui.label(RichText::new(subtitle).size(12.0).color(pal.text_muted));
                 draw_variant_selector(ui, state, group, cell);
             });
         });
@@ -82,7 +84,13 @@ fn draw_variant_selector(
         for var in &group.variants {
             let active = state.is_variant_active(group.category, &var.id);
             if uses_color_swatches(group.category) {
-                draw_wearable_variant_chip(ui, var, active, cell);
+                let mut args = ChipDrawArgs {
+                    var,
+                    active,
+                    mode: state.theme_mode,
+                    cell,
+                };
+                render_wearable_chip(ui, &mut args);
             } else {
                 let label = format_style_label(&var.variant_key);
                 if ui.selectable_label(active, label).clicked() {
@@ -93,31 +101,34 @@ fn draw_variant_selector(
     });
 }
 
-fn draw_wearable_variant_chip(
-    ui: &mut Ui,
-    var: &VariantItem,
+struct ChipDrawArgs<'a, 'b> {
+    var: &'a VariantItem,
     active: bool,
-    cell: &mut CardRenderCtx<'_>,
-) {
-    if is_named_file_variant(&var.variant_key) {
+    mode: ThemeMode,
+    cell: &'a mut CardRenderCtx<'b>,
+}
+
+fn render_wearable_chip(ui: &mut Ui, args: &mut ChipDrawArgs<'_, '_>) {
+    if is_named_file_variant(&args.var.variant_key) {
         if ui
-            .selectable_label(active, &var.variant_key)
-            .on_hover_text(&var.id)
+            .selectable_label(args.active, &args.var.variant_key)
+            .on_hover_text(&args.var.id)
             .clicked()
         {
-            *cell.picked = Some(var.clone());
+            *args.cell.picked = Some(args.var.clone());
         }
         return;
     }
 
-    let swatch = cell.thumbs.get_or_queue_swatch(var);
-    let is_underwater = var.variant_key.ends_with("UnderWater");
-    let stroke = if active {
-        Stroke::new(2.4, text_primary_color())
+    let pal = palette_for(args.mode);
+    let swatch = args.cell.thumbs.get_or_queue_swatch(args.var);
+    let is_underwater = args.var.variant_key.ends_with("UnderWater");
+    let stroke = if args.active {
+        Stroke::new(2.4, pal.text_primary)
     } else {
-        Stroke::new(1.0, border_subtle_color())
+        Stroke::new(1.0, pal.border)
     };
-    let fill = swatch.map_or_else(border_subtle_color, rgb_u8_color32);
+    let fill = swatch.map_or(pal.border, rgb_u8_color32);
     let tag = if is_underwater { "UW" } else { "" };
     let tag_color = swatch_tag_color(swatch);
     let min_w = if is_underwater { 26.0 } else { 18.0 };
@@ -126,20 +137,20 @@ fn draw_wearable_variant_chip(
         .stroke(stroke)
         .corner_radius(CornerRadius::same(5))
         .min_size(Vec2::new(min_w, 15.0));
-    if ui.add(btn).on_hover_text(&var.id).clicked() {
-        *cell.picked = Some(var.clone());
+    if ui.add(btn).on_hover_text(&args.var.id).clicked() {
+        *args.cell.picked = Some(args.var.clone());
     }
 }
 
 fn swatch_tag_color(swatch: Option<[u8; 3]>) -> egui::Color32 {
     let Some([r, g, b]) = swatch else {
-        return text_primary_color();
+        return palette_for(ThemeMode::Light).text_primary;
     };
     let luma = u16::from(r) * 3 + u16::from(g) * 6 + u16::from(b);
     if luma < 1400 {
-        text_on_accent_color()
+        palette_for(ThemeMode::Light).on_accent
     } else {
-        text_primary_color()
+        palette_for(ThemeMode::Light).text_primary
     }
 }
 

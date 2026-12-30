@@ -65,6 +65,27 @@ pub const THUMB_BG_CLEAR: RgbaToken = RgbaToken::rgb(236, 242, 238);
 /// 3D viewport ground grid line color.
 pub const VIEWPORT_GRID: RgbaToken = RgbaToken::rgba(145, 158, 162, 140);
 
+/// Cozy evening slate canvas backdrop for dark mode.
+pub const DARK_BG_CANVAS: RgbaToken = RgbaToken::rgb(28, 33, 38);
+/// Warm cabin evening panel surface for dark mode.
+pub const DARK_BG_PANEL: RgbaToken = RgbaToken::rgb(35, 41, 47);
+/// Soft slate item card surface for dark mode.
+pub const DARK_BG_CARD: RgbaToken = RgbaToken::rgb(44, 52, 59);
+/// Moonlit moss green highlight card surface for equipped items in dark mode.
+pub const DARK_BG_CARD_ACTIVE: RgbaToken = RgbaToken::rgb(45, 76, 62);
+/// Luminous cozy leaf green primary accent for dark mode.
+pub const DARK_ACCENT_LEAF: RgbaToken = RgbaToken::rgb(78, 174, 118);
+/// Deep forest ink rendered atop [`DARK_ACCENT_LEAF`] pills and CTA buttons.
+pub const DARK_TEXT_ON_ACCENT: RgbaToken = RgbaToken::rgb(20, 32, 26);
+/// Soft moonlight sky blue secondary accent for dark mode.
+pub const DARK_ACCENT_SKY: RgbaToken = RgbaToken::rgb(126, 194, 238);
+/// Warm parchment cream primary text color for dark mode.
+pub const DARK_TEXT_PRIMARY: RgbaToken = RgbaToken::rgb(240, 234, 220);
+/// Soft driftwood muted secondary text color for dark mode.
+pub const DARK_TEXT_MUTED: RgbaToken = RgbaToken::rgb(176, 168, 152);
+/// Gentle twilight divider border for dark mode.
+pub const DARK_BORDER_SUBTLE: RgbaToken = RgbaToken::rgb(68, 76, 84);
+
 #[cfg(test)]
 mod tests {
     use super::*;

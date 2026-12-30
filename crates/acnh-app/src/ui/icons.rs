@@ -3,16 +3,14 @@
 use acnh_core::{Category, CharacterPose, FaceExpression};
 use acnh_tokens::{CORNER_RADIUS_MD, SPACING_SM, SPACING_XS};
 use egui::{
-    Align2, Area, Button, Context, CornerRadius, Frame, Id, Order, Response, RichText, Role,
+    Align2, Area, Button, Context, CornerRadius, Frame, Id, Order, Pos2, Response, RichText, Role,
     Stroke, Ui, Vec2, WidgetInfo,
 };
 use egui_material_icons::{MaterialIcon, icons};
 
 use crate::camera::CameraPreset;
 use crate::state::StudioState;
-use crate::theme_adapter::{
-    accent_fill, border_subtle_color, card_fill, text_on_accent_color, text_primary_color,
-};
+use crate::theme_adapter::{StudioPalette, palette_for};
 
 /// Returns the rounded [`MaterialIcon`] styled filled when `active` or outlined otherwise.
 #[must_use]
@@ -37,8 +35,9 @@ pub(crate) fn draw_icon_hint(
     tooltip: &str,
     state: &mut StudioState,
 ) -> Response {
+    let pal = palette_for(state.theme_mode);
     let resp = ui
-        .label(icon_glyph(icon, false, 17.0).color(text_primary_color()))
+        .label(icon_glyph(icon, false, 17.0).color(pal.text_primary))
         .on_hover_text(tooltip);
     record_hover_toast(&resp, state, icon, tooltip);
     resp
@@ -88,20 +87,17 @@ pub(crate) fn icon_toggle_chip(
     chip: IconChip<'_>,
     state: &mut StudioState,
 ) -> Response {
+    let pal = palette_for(state.theme_mode);
     let glyph = icon_glyph(chip.icon, chip.active, 18.0).color(if chip.active {
-        text_on_accent_color()
+        pal.on_accent
     } else {
-        text_primary_color()
+        pal.text_primary
     });
-    let fill = if chip.active {
-        accent_fill()
-    } else {
-        card_fill(false)
-    };
+    let fill = if chip.active { pal.accent } else { pal.card };
     let stroke = if chip.active {
-        Stroke::new(1.2, accent_fill())
+        Stroke::new(1.2, pal.accent)
     } else {
-        Stroke::new(1.0, border_subtle_color())
+        Stroke::new(1.0, pal.border)
     };
     let btn = Button::new(glyph)
         .fill(fill)
@@ -136,34 +132,47 @@ fn record_hover_toast(resp: &Response, state: &mut StudioState, icon: MaterialIc
     }
 }
 
-/// Draws the floating bottom-center accessibility toast pill when an icon control is hovered.
+/// Draws a floating accessibility toast pill near the cursor when an icon control is hovered.
 pub(crate) fn draw_hover_toast(ctx: &Context, state: &StudioState) {
     let Some((icon, ref label)) = state.hover_toast else {
         return;
     };
-    Area::new(Id::NULL.with("a11y_hover_toast"))
-        .anchor(Align2::CENTER_BOTTOM, Vec2::new(0.0, -34.0))
+    let pal = palette_for(state.theme_mode);
+    let area = Area::new(Id::NULL.with("a11y_hover_toast"))
         .interactable(false)
-        .order(Order::Tooltip)
-        .show(ctx, |ui| {
-            Frame::NONE
-                .fill(text_primary_color())
-                .stroke(Stroke::new(1.5, accent_fill()))
-                .corner_radius(CornerRadius::same(CORNER_RADIUS_MD))
-                .inner_margin(Vec2::new(SPACING_SM + 4.0, SPACING_XS + 2.0))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = SPACING_XS + 2.0;
-                        ui.label(icon_glyph(icon, true, 16.0).color(text_on_accent_color()));
-                        ui.label(
-                            RichText::new(label)
-                                .color(text_on_accent_color())
-                                .strong()
-                                .size(12.5),
-                        );
-                    });
-                });
+        .order(Order::Tooltip);
+    let positioned = if let Some(ptr) = ctx.pointer_hover_pos() {
+        area.fixed_pos(toast_pos_near_cursor(ptr, ctx.content_rect()))
+    } else {
+        area.anchor(Align2::CENTER_BOTTOM, Vec2::new(0.0, -34.0))
+    };
+    positioned.show(ctx, |ui| {
+        toast_frame(pal).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = SPACING_XS + 2.0;
+                ui.label(icon_glyph(icon, true, 16.0).color(pal.canvas));
+                ui.label(RichText::new(label).color(pal.canvas).strong().size(12.5));
+            });
         });
+    });
+}
+
+fn toast_frame(pal: StudioPalette) -> Frame {
+    Frame::NONE
+        .fill(pal.text_primary)
+        .stroke(Stroke::new(1.5, pal.accent))
+        .corner_radius(CornerRadius::same(CORNER_RADIUS_MD))
+        .inner_margin(Vec2::new(SPACING_SM + 4.0, SPACING_XS + 2.0))
+}
+
+fn toast_pos_near_cursor(cursor: Pos2, bounds: egui::Rect) -> Pos2 {
+    let desired = cursor + Vec2::new(14.0, 18.0);
+    let max_x = (bounds.right() - 180.0).max(bounds.left() + 8.0);
+    let max_y = (bounds.bottom() - 40.0).max(bounds.top() + 8.0);
+    Pos2::new(
+        desired.x.clamp(bounds.left() + 8.0, max_x),
+        desired.y.clamp(bounds.top() + 8.0, max_y),
+    )
 }
 
 /// Maps each wardrobe [`Category`] to a Material Symbols Rounded icon.
@@ -261,5 +270,16 @@ mod tests {
                 .iter()
                 .all(|&e| !expression_icon(e).codepoint.is_empty())
         );
+    }
+
+    #[test]
+    fn toast_pos_near_cursor_offsets_and_clamps_to_bounds() {
+        let bounds = egui::Rect::from_min_max(Pos2::new(0.0, 0.0), Pos2::new(800.0, 600.0));
+        let mid = toast_pos_near_cursor(Pos2::new(100.0, 200.0), bounds);
+        assert!((mid.x - 114.0).abs() < 1e-3);
+        assert!((mid.y - 218.0).abs() < 1e-3);
+        let edge = toast_pos_near_cursor(Pos2::new(790.0, 595.0), bounds);
+        assert!(edge.x <= 620.0);
+        assert!(edge.y <= 560.0);
     }
 }

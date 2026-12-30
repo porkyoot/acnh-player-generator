@@ -5,7 +5,7 @@ use egui::{Align, Label, Layout, RichText, TextEdit, Ui};
 use egui_material_icons::icons;
 
 use crate::state::StudioState;
-use crate::theme_adapter::muted_text_color;
+use crate::theme_adapter::palette_for;
 use crate::ui::icons::{icon_action_button, icon_small_button};
 
 enum PresetAction {
@@ -35,7 +35,7 @@ pub(crate) fn draw_saved_outfits_section(ui: &mut Ui, state: &mut StudioState) {
     if state.outfit_library.preset_count() == 0 {
         ui.label(
             RichText::new(state.tr(I18nKey::PresetsEmpty))
-                .color(muted_text_color())
+                .color(palette_for(state.theme_mode).text_muted)
                 .size(11.5),
         );
         return;

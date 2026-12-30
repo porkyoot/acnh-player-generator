@@ -4,7 +4,9 @@ use std::path::Path;
 
 use acnh_tokens::{
     ACCENT_LEAF, ACCENT_SKY, BG_CANVAS, BG_CARD, BG_CARD_ACTIVE, BG_PANEL, BORDER_SUBTLE,
-    CORNER_RADIUS_MD, CORNER_RADIUS_SM, RgbaToken, TEXT_MUTED, TEXT_ON_ACCENT, TEXT_PRIMARY,
+    CORNER_RADIUS_MD, CORNER_RADIUS_SM, DARK_ACCENT_LEAF, DARK_ACCENT_SKY, DARK_BG_CANVAS,
+    DARK_BG_CARD, DARK_BG_CARD_ACTIVE, DARK_BG_PANEL, DARK_BORDER_SUBTLE, DARK_TEXT_MUTED,
+    DARK_TEXT_ON_ACCENT, DARK_TEXT_PRIMARY, RgbaToken, TEXT_MUTED, TEXT_ON_ACCENT, TEXT_PRIMARY,
     THUMB_BG_CLEAR, VIEWPORT_CLEAR,
 };
 use egui::{
@@ -13,22 +15,78 @@ use egui::{
 
 use crate::fonts::install_studio_fonts;
 
-/// Returns the primary dark roast ink color for text and active swatch outlines.
-#[must_use]
-pub(crate) const fn text_primary_color() -> Color32 {
-    to_color32(TEXT_PRIMARY)
+/// Active UI theme mode following the cozy day/night island palette.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum ThemeMode {
+    #[default]
+    Light,
+    Dark,
 }
 
-/// Returns the high-contrast cream foreground color for text on [`accent_fill`].
-#[must_use]
-pub(crate) const fn text_on_accent_color() -> Color32 {
-    to_color32(TEXT_ON_ACCENT)
+impl ThemeMode {
+    /// Flips between [`ThemeMode::Light`] and [`ThemeMode::Dark`].
+    #[must_use]
+    pub(crate) const fn toggle(self) -> Self {
+        match self {
+            Self::Light => Self::Dark,
+            Self::Dark => Self::Light,
+        }
+    }
+
+    /// Maps to the corresponding [`egui::Theme`].
+    #[must_use]
+    pub(crate) const fn egui_theme(self) -> Theme {
+        match self {
+            Self::Light => Theme::Light,
+            Self::Dark => Theme::Dark,
+        }
+    }
 }
 
-/// Returns the subtle border color for cards and dividers.
+/// Resolved [`egui::Color32`] tokens for the active [`ThemeMode`].
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct StudioPalette {
+    pub canvas: Color32,
+    pub panel: Color32,
+    pub card: Color32,
+    pub card_active: Color32,
+    pub accent: Color32,
+    pub on_accent: Color32,
+    pub sky: Color32,
+    pub text_primary: Color32,
+    pub text_muted: Color32,
+    pub border: Color32,
+}
+
+/// Returns the resolved color palette for `mode`.
 #[must_use]
-pub(crate) const fn border_subtle_color() -> Color32 {
-    to_color32(BORDER_SUBTLE)
+pub(crate) const fn palette_for(mode: ThemeMode) -> StudioPalette {
+    match mode {
+        ThemeMode::Light => StudioPalette {
+            canvas: to_color32(BG_CANVAS),
+            panel: to_color32(BG_PANEL),
+            card: to_color32(BG_CARD),
+            card_active: to_color32(BG_CARD_ACTIVE),
+            accent: to_color32(ACCENT_LEAF),
+            on_accent: to_color32(TEXT_ON_ACCENT),
+            sky: to_color32(ACCENT_SKY),
+            text_primary: to_color32(TEXT_PRIMARY),
+            text_muted: to_color32(TEXT_MUTED),
+            border: to_color32(BORDER_SUBTLE),
+        },
+        ThemeMode::Dark => StudioPalette {
+            canvas: to_color32(DARK_BG_CANVAS),
+            panel: to_color32(DARK_BG_PANEL),
+            card: to_color32(DARK_BG_CARD),
+            card_active: to_color32(DARK_BG_CARD_ACTIVE),
+            accent: to_color32(DARK_ACCENT_LEAF),
+            on_accent: to_color32(DARK_TEXT_ON_ACCENT),
+            sky: to_color32(DARK_ACCENT_SKY),
+            text_primary: to_color32(DARK_TEXT_PRIMARY),
+            text_muted: to_color32(DARK_TEXT_MUTED),
+            border: to_color32(DARK_BORDER_SUBTLE),
+        },
+    }
 }
 
 const fn to_color32(token: RgbaToken) -> Color32 {
@@ -45,28 +103,6 @@ pub fn swatch_color32(rgb: [f32; 3]) -> Color32 {
 #[must_use]
 pub(crate) const fn rgb_u8_color32(rgb: [u8; 3]) -> Color32 {
     Color32::from_rgb(rgb[0], rgb[1], rgb[2])
-}
-
-/// Returns the card background color for equipped vs unequipped items.
-#[must_use]
-pub const fn card_fill(is_equipped: bool) -> Color32 {
-    if is_equipped {
-        to_color32(BG_CARD_ACTIVE)
-    } else {
-        to_color32(BG_CARD)
-    }
-}
-
-/// Returns the signature leaf accent color.
-#[must_use]
-pub const fn accent_fill() -> Color32 {
-    to_color32(ACCENT_LEAF)
-}
-
-/// Returns the muted secondary text color.
-#[must_use]
-pub const fn muted_text_color() -> Color32 {
-    to_color32(TEXT_MUTED)
 }
 
 /// Returns the 3D viewport background clear color for `wgpu`.
@@ -91,29 +127,38 @@ fn token_to_wgpu_color(tok: RgbaToken) -> wgpu::Color {
     }
 }
 
-/// Applies the warm ACNH island studio theme and typography onto `ctx`.
+/// Applies the warm day/night island studio themes and typography onto `ctx`.
 pub fn apply_studio_theme(ctx: &Context, dump_dir: Option<&Path>) {
     install_studio_fonts(ctx, dump_dir);
-    let mut visuals = Visuals::light();
-    visuals.panel_fill = to_color32(BG_PANEL);
-    visuals.window_fill = to_color32(BG_CANVAS);
-    visuals.faint_bg_color = to_color32(BG_CARD);
-    visuals.extreme_bg_color = to_color32(BG_CARD);
-    let ink = Stroke::new(1.0, to_color32(TEXT_PRIMARY));
-    let on_accent = Stroke::new(1.0, to_color32(TEXT_ON_ACCENT));
+    ctx.set_style_of(Theme::Light, build_studio_style(ThemeMode::Light));
+    ctx.set_style_of(Theme::Dark, build_studio_style(ThemeMode::Dark));
+    ctx.set_theme(Theme::Light);
+}
+
+fn build_studio_style(mode: ThemeMode) -> Style {
+    let pal = palette_for(mode);
+    let mut visuals = match mode {
+        ThemeMode::Light => Visuals::light(),
+        ThemeMode::Dark => Visuals::dark(),
+    };
+    visuals.panel_fill = pal.panel;
+    visuals.window_fill = pal.canvas;
+    visuals.faint_bg_color = pal.card;
+    visuals.extreme_bg_color = pal.card;
+    let ink = Stroke::new(1.0, pal.text_primary);
     visuals.widgets.noninteractive.fg_stroke = ink;
     visuals.widgets.inactive.fg_stroke = ink;
     visuals.widgets.hovered.fg_stroke = ink;
     visuals.widgets.open.fg_stroke = ink;
-    visuals.widgets.active.bg_fill = to_color32(BG_CARD_ACTIVE);
+    visuals.widgets.active.bg_fill = pal.card_active;
     visuals.widgets.active.fg_stroke = ink;
-    visuals.selection.bg_fill = to_color32(ACCENT_LEAF);
-    visuals.selection.stroke = on_accent;
-    visuals.hyperlink_color = to_color32(ACCENT_SKY);
+    visuals.selection.bg_fill = pal.accent;
+    visuals.selection.stroke = Stroke::new(1.0, pal.on_accent);
+    visuals.hyperlink_color = pal.sky;
     visuals.window_corner_radius = CornerRadius::same(CORNER_RADIUS_MD);
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, to_color32(BORDER_SUBTLE));
-    visuals.widgets.inactive.bg_fill = to_color32(BG_CARD);
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, to_color32(BORDER_SUBTLE));
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, pal.border);
+    visuals.widgets.inactive.bg_fill = pal.card;
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, pal.border);
     visuals.widgets.inactive.corner_radius = CornerRadius::same(CORNER_RADIUS_SM);
     visuals.widgets.hovered.corner_radius = CornerRadius::same(CORNER_RADIUS_SM);
     visuals.widgets.active.corner_radius = CornerRadius::same(CORNER_RADIUS_SM);
@@ -123,8 +168,7 @@ pub fn apply_studio_theme(ctx: &Context, dump_dir: Option<&Path>) {
         ..Style::default()
     };
     configure_text_styles(&mut style);
-    ctx.set_theme(Theme::Light);
-    ctx.set_style_of(Theme::Light, style);
+    style
 }
 
 fn configure_text_styles(style: &mut Style) {
@@ -168,8 +212,12 @@ mod tests {
         assert_eq!(swatch.r(), 255);
         assert_eq!(swatch.g(), 0);
         assert!(swatch.b() >= 127);
-        assert_ne!(card_fill(true), card_fill(false));
-        assert_ne!(accent_fill(), muted_text_color());
         assert!((viewport_wgpu_clear().a - 1.0).abs() < 1e-6);
+        assert_eq!(ThemeMode::Light.toggle(), ThemeMode::Dark);
+        assert_eq!(ThemeMode::Dark.toggle(), ThemeMode::Light);
+        assert_ne!(
+            palette_for(ThemeMode::Light).canvas,
+            palette_for(ThemeMode::Dark).canvas
+        );
     }
 }

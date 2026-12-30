@@ -16,6 +16,10 @@ pub enum I18nKey {
     TopExportGlb,
     /// Locale toggle label.
     TopLangToggle,
+    /// Switch to dark theme tooltip.
+    TopThemeDark,
+    /// Switch to light theme tooltip.
+    TopThemeLight,
     /// Face & Body category tab.
     CatBody,
     /// Hair category tab.

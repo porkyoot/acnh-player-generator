@@ -7,7 +7,7 @@ use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::ToggleFlag;
-use crate::theme_adapter::{accent_fill, border_subtle_color, card_fill};
+use crate::theme_adapter::{ThemeMode, palette_for};
 use crate::ui::icons::{IconChip, icon_toggle_chip};
 use crate::ui::thumb_cache::ThumbnailCache;
 
@@ -69,7 +69,7 @@ fn draw_nose_picker(ui: &mut Ui, state: &mut StudioState, thumbs: &mut Thumbnail
                 active,
                 size: Vec2::splat(34.0),
             };
-            if thumb_tile_button(ui, tile) {
+            if thumb_tile_button(ui, tile, state.theme_mode) {
                 state.outfit.face.nose = nose;
                 state.scene_dirty = ToggleFlag::On;
             }
@@ -98,6 +98,7 @@ fn draw_cheek_picker(ui: &mut Ui, state: &mut StudioState, thumbs: &mut Thumbnai
                         active,
                         size: Vec2::splat(30.0),
                     },
+                    state.theme_mode,
                 )
             };
             if clicked {
@@ -157,7 +158,7 @@ fn draw_expr_controls(
             active: false,
             size: Vec2::new(40.0, 32.0),
         };
-        if thumb_tile_button(ui, tile) {
+        if thumb_tile_button(ui, tile, state.theme_mode) {
             state.select_category(Category::Body);
             state.active_subtype = Some(String::from(spec.subtype));
         }
@@ -187,15 +188,20 @@ fn resolve_variant_tex(
         .map(egui::TextureHandle::id)
 }
 
-fn thumb_tile_button(ui: &mut Ui, tile: ThumbTile<'_>) -> bool {
+fn thumb_tile_button(ui: &mut Ui, tile: ThumbTile<'_>, mode: ThemeMode) -> bool {
+    let pal = palette_for(mode);
     let stroke = if tile.active {
-        Stroke::new(2.2, accent_fill())
+        Stroke::new(2.2, pal.accent)
     } else {
-        Stroke::new(1.0, border_subtle_color())
+        Stroke::new(1.0, pal.border)
     };
     let mut clicked = false;
     Frame::NONE
-        .fill(card_fill(tile.active))
+        .fill(if tile.active {
+            pal.card_active
+        } else {
+            pal.card
+        })
         .stroke(stroke)
         .corner_radius(CornerRadius::same(6))
         .inner_margin(2.0)

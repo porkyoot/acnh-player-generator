@@ -10,6 +10,8 @@ pub(crate) const KEY_ENTRIES: &[I18nKey] = &[
     I18nKey::TopResetOutfit,
     I18nKey::TopExportGlb,
     I18nKey::TopLangToggle,
+    I18nKey::TopThemeDark,
+    I18nKey::TopThemeLight,
     I18nKey::CatBody,
     I18nKey::CatHair,
     I18nKey::CatCap,
@@ -99,7 +101,7 @@ mod tests {
 
     #[test]
     fn every_i18n_key_entry_matches_its_discriminant_and_kebab_id() {
-        assert_eq!(KEY_ENTRIES.len(), 87);
+        assert_eq!(KEY_ENTRIES.len(), 89);
         for (idx, &key) in KEY_ENTRIES.iter().enumerate() {
             assert_eq!(key as usize, idx);
             assert!(key.id().contains('-'));

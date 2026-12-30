@@ -1,13 +1,15 @@
 //! Static table mapping [`crate::keys::I18nKey`] discriminants to Fluent message IDs.
 
 /// Fluent message identifiers ordered identically to [`crate::keys::I18nKey`].
-pub const KEY_IDS: [&str; 87] = [
+pub const KEY_IDS: [&str; 89] = [
     "app-title",
     "top-dump-label",
     "top-reload",
     "top-reset-outfit",
     "top-export-glb",
     "top-lang-toggle",
+    "top-theme-dark",
+    "top-theme-light",
     "cat-body",
     "cat-hair",
     "cat-cap",

@@ -7,7 +7,7 @@ use egui_material_icons::icons;
 
 use crate::state::StudioState;
 use crate::state_types::{ToggleFlag, category_i18n_key};
-use crate::theme_adapter::muted_text_color;
+use crate::theme_adapter::palette_for;
 use crate::ui::icons::{
     IconChip, category_icon, icon_action_button, icon_small_button, icon_toggle_chip,
 };
@@ -67,7 +67,7 @@ fn draw_single_slot_row(
         } else {
             ui.label(
                 RichText::new(empty_lbl)
-                    .color(muted_text_color())
+                    .color(palette_for(state.theme_mode).text_muted)
                     .size(11.5),
             );
         }
@@ -142,7 +142,10 @@ pub(crate) fn draw_slot_tweak_section(ui: &mut Ui, state: &mut StudioState) {
     let rst = state.tr(I18nKey::TweakReset).to_owned();
 
     let Some(entry) = state.outfit.slots.get_mut(&slot) else {
-        ui.label(RichText::new(state.tr(I18nKey::SlotEmpty).to_owned()).color(muted_text_color()));
+        ui.label(
+            RichText::new(state.tr(I18nKey::SlotEmpty).to_owned())
+                .color(palette_for(state.theme_mode).text_muted),
+        );
         return;
     };
 
